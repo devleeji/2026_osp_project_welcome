@@ -1,3 +1,5 @@
+import uuid
+from datetime import datetime
 import os
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 import hashlib
@@ -142,15 +144,17 @@ def reg_review_post(item_id):
     user_id = session['id'] 
     
     data = request.form
-    file = request.files.get('picture')
-    filename = ''
-    
-    if file and file.filename != '':
-        filename = file.filename
-        os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-        file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-        
-    DB.insert_review(data, item_id, product_name, filename, user_id)
+    # 사진 여러 장 (최대 5장), 파일 이름이 겹치지 않게 시간+랜덤 문자열을 붙여 저장
+    filenames = []
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+    for file in request.files.getlist('picture')[:5]:
+        if file and file.filename != '':
+            ext = os.path.splitext(file.filename)[1].lower()
+            filename = datetime.now().strftime("%Y%m%d_%H%M%S_") + uuid.uuid4().hex[:6] + ext
+            file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+            filenames.append(filename)
+
+    DB.insert_review(data, item_id, product_name, filenames, user_id)
     
     return redirect(url_for('view_review'))
 
