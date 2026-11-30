@@ -219,6 +219,7 @@ def login_user():
         session['id'] = id_
         user = DB.get_user(id_)
         session['nickname'] = user.get('nickname') if user else id_
+        session['email'] = user.get('email') if user else ''
         session.permanent = bool(request.form.get('remember'))
         return redirect(url_for('index'))
     else:
