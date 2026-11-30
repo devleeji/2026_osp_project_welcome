@@ -2,7 +2,8 @@ import os
 import uuid
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 import hashlib
-from datetime import timedelta
+from datetime import timedelta, datetime
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "helloosp"
@@ -205,15 +206,20 @@ def reg_review_post(item_id):
     user_id = session['id']
     data = request.form
 
-    # 여러 장의 파일을 리스트로 받기 (최대 5장) + uuid로 파일명 중복 방지
+    # 여러 장의 파일을 리스트로 받기 (최대 5장) + 시간 접두사로 파일명 중복 방지
     files = request.files.getlist('picture')[:5]
     filenames = []
 
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-    for file in files:
+    for idx, file in enumerate(files):
         if file and file.filename != '':
-            ext = os.path.splitext(file.filename)[1].lower()
-            filename = f"{uuid.uuid4().hex}{ext}"
+            safe_name = secure_filename(file.filename)
+            if '.' not in safe_name:
+                ext = os.path.splitext(file.filename)[1].lower()
+                safe_name = f"image{ext}"
+
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            filename = f"{timestamp}_{idx}_{safe_name}"
             file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
             filenames.append(filename)
 
