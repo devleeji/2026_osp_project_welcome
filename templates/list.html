@@ -115,9 +115,6 @@
         border-radius: var(--product-list-radius-md);
         background: #fff;
     }
-    .product-list-filter-action {
-        width: 119px;
-    }
     .product-list-sort label {
         padding-left: var(--product-list-space-3);
         color: var(--product-list-muted);
@@ -263,6 +260,13 @@
         font-size: 16px;
         line-height: 22px;
     }
+    .product-list-info .product-list-price {
+        margin-top: 1px;
+        color: var(--product-list-dark);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 20px;
+    }
     .product-list-likes {
         display: inline-flex;
         height: 25px;
@@ -277,15 +281,6 @@
         font-size: 14px;
         line-height: 25px;
         white-space: nowrap;
-    }
-    .product-list-info .product-list-hours {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-        margin-top: 1px;
-        color: var(--product-list-dark);
-        font-size: 16px;
-        line-height: 20px;
     }
     .product-list-inline-icon {
         width: 1rem;
@@ -396,12 +391,6 @@
             <span class="product-list-count"><span id="product-list-count">{{ product_items|length }}</span>개</span>
         </div>
         <div class="product-list-sort">
-            <button class="btn btn-outline product-list-filter-action" id="product-list-filter-action" type="button">
-                <svg class="product-list-inline-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 6h4M12 6h8M9 3v6M4 12h10M18 12h2M15 9v6M4 18h2M10 18h10M7 15v6"></path>
-                </svg>
-                필터링
-            </button>
             <div class="product-list-sort-control">
                 <label for="product-list-sort-select">정렬 :</label>
                 <select id="product-list-sort-select">
@@ -454,13 +443,8 @@
                     {% endif %}
                 </div>
                 <h3 class="product-list-name"><a class="product-list-card-link" href="/detail/{{ item_key|urlencode }}">{{ item_name }}</a></h3>
+                {% if item.price is defined and item.price != '' %}<p class="product-list-price">₩{{ item.price }}</p>{% endif %}
                 {% if item.seller_id %}<p class="product-list-seller">@{{ item.seller_id }}</p>{% endif %}
-                {% if item.opening_hours %}
-                <p class="product-list-hours">
-                    <svg class="product-list-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
-                    {{ item.opening_hours }}
-                </p>
-                {% endif %}
             </div>
         </article>
         {% endfor %}
@@ -483,7 +467,6 @@
         const resultTitle = document.getElementById("product-list-result-title");
         const empty = document.getElementById("product-list-filter-empty");
         const sortSelect = document.getElementById("product-list-sort-select");
-        const filterAction = document.getElementById("product-list-filter-action");
         const state = {
             category: null,
             address: null,
@@ -504,7 +487,7 @@
             return filtered.sort((a, b) => {
                 if (state.sort === "가격 낮은순") return Number(a.dataset.price) - Number(b.dataset.price);
                 if (state.sort === "가격 높은순") return Number(b.dataset.price) - Number(a.dataset.price);
-                return Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex);
+                return Number(b.dataset.originalIndex) - Number(a.dataset.originalIndex);
             });
         }
 
@@ -600,12 +583,6 @@
             state.sort = sortSelect.value;
             history.replaceState({}, "", pageUrl(1));
             showPage(1);
-        });
-
-        filterAction.addEventListener("click", () => {
-            const selectedFilter = document.querySelector(".product-list-filter-chip[aria-pressed='true']");
-            (selectedFilter || document.querySelector(".product-list-filter-chip")).focus();
-            document.querySelector(".product-list-controls").scrollIntoView({ behavior: "smooth", block: "start" });
         });
 
         // 하트 = 좋아요 (상세 페이지와 같은 /like/<item_id> 사용, 새로고침 없이 하트와 숫자만 갱신)
