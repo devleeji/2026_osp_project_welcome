@@ -1,4 +1,5 @@
 import os
+import uuid
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 import hashlib
 from datetime import timedelta
@@ -68,22 +69,71 @@ def view_review():
     page = request.args.get('page', 1, type=int)
     per_page = 4  # 2x2 레이아웃, 한 페이지당 4개
 
+    # 필터 및 정렬 파라미터 받기
+    selected_location = request.args.get('location', '').strip()
+    selected_category = request.args.get('category', '').strip()
+    selected_rating = request.args.get('rating', '').strip()
+    with_photo = request.args.get('with_photo', '').strip()
+    sort_by = request.args.get('sort', 'latest').strip()
+
     all_reviews_dict = DB.get_reviews() or {}
-    # 최신 작성 리뷰가 1페이지에 먼저 보이도록 역순 정렬
-    all_reviews = list(all_reviews_dict.items())[::-1]
+    all_items_dict = DB.get_items() or {}
 
-    total_reviews = len(all_reviews)
-    total_pages = max(1, (total_reviews + per_page - 1) // per_page)
-    page = max(1, min(page, total_pages))
+    # 최신순 / 오래된순 정렬
+    all_reviews = list(all_reviews_dict.items())
+    if sort_by != 'oldest':
+        all_reviews = all_reviews[::-1]
 
-    start = (page - 1) * per_page
-    end = start + per_page
-    paginated_reviews = all_reviews[start:end]
+    # 필터링 적용
+    known_locations = ['학생문화관', '생활관', '정문', '포스코관', '대강당']
+    known_categories = ['분식', '튀김', '탄산음료', '국수', '꼬치', '밀크티']
 
-    # 상단 요약 박스용 실제 DB 별점 통계 계산
+    filtered_reviews = []
+    for rev_id, rev in all_reviews:
+        item = all_items_dict.get(rev.get('item_id'), {}) or {}
+        item_loc = str(item.get('address') or rev.get('location') or '')
+        item_cat = str(item.get('category') or item.get('type') or rev.get('category') or '')
+
+        # 1) 위치 필터
+        if selected_location:
+            if selected_location == '기타':
+                if any(loc in item_loc for loc in known_locations):
+                    continue
+            elif selected_location not in item_loc:
+                continue
+
+        # 2) 유형 필터
+        if selected_category:
+            if selected_category == '기타':
+                if any(cat in item_cat for cat in known_categories):
+                    continue
+            elif selected_category not in item_cat:
+                continue
+
+        # 3) 별점 필터
+        if selected_rating:
+            try:
+                rev_rating = int(float(rev.get('rating', 0)))
+                if rev_rating != int(selected_rating):
+                    continue
+            except (ValueError, TypeError):
+                continue
+
+        # 4) 사진 포함 필터
+        if with_photo == '1':
+            imgs = rev.get('img_filename')
+            has_img = (isinstance(imgs, str) and imgs.strip() != '') or (
+                isinstance(imgs, list) and any(str(i).strip() != '' for i in imgs)
+            )
+            if not has_img:
+                continue
+
+        filtered_reviews.append((rev_id, rev))
+
+    # 필터링된 리뷰 기준으로 평균 별점 및 별점 분포 계산
     rating_counts = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0}
     rating_sum = 0
-    for _, rev in all_reviews:
+    for _, rev in filtered_reviews:
         try:
             r = int(float(rev.get('rating', 0)))
         except (ValueError, TypeError):
@@ -92,7 +142,15 @@ def view_review():
             rating_counts[r] += 1
             rating_sum += r
 
+    total_reviews = len(filtered_reviews)
     avg_rating = round(rating_sum / total_reviews, 1) if total_reviews > 0 else 0.0
+
+    total_pages = max(1, (total_reviews + per_page - 1) // per_page)
+    page = max(1, min(page, total_pages))
+
+    start = (page - 1) * per_page
+    end = start + per_page
+    paginated_reviews = filtered_reviews[start:end]
 
     return render_template(
         "review.html",
@@ -104,7 +162,12 @@ def view_review():
         start_idx=start + 1 if total_reviews > 0 else 0,
         end_idx=min(end, total_reviews),
         avg_rating=avg_rating,
-        rating_counts=rating_counts
+        rating_counts=rating_counts,
+        selected_location=selected_location,
+        selected_category=selected_category,
+        selected_rating=selected_rating,
+        with_photo=with_photo,
+        sort_by=sort_by
     )
 
 # 상품 등록 - 담당: 이다은 (로그인 체크: 이지원)
@@ -139,18 +202,22 @@ def reg_review_post(item_id):
     item = DB.get_item_by_id(item_id)
     product_name = item.get('product_name') if item else "알 수 없는 상품"
     
-    user_id = session['id'] 
-    
+    user_id = session['id']
     data = request.form
-    file = request.files.get('picture')
-    filename = ''
-    
-    if file and file.filename != '':
-        filename = file.filename
-        os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-        file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-        
-    DB.insert_review(data, item_id, product_name, filename, user_id)
+
+    # 여러 장의 파일을 리스트로 받기 (최대 5장) + uuid로 파일명 중복 방지
+    files = request.files.getlist('picture')[:5]
+    filenames = []
+
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+    for file in files:
+        if file and file.filename != '':
+            ext = os.path.splitext(file.filename)[1].lower()
+            filename = f"{uuid.uuid4().hex}{ext}"
+            file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+            filenames.append(filename)
+
+    DB.insert_review(data, item_id, product_name, filenames, user_id)
     
     return redirect(url_for('view_review'))
 
@@ -189,7 +256,8 @@ def result():
         file = request.files.get('picture')
         filename = ''
         if file and file.filename != '':
-            filename = file.filename
+            ext = os.path.splitext(file.filename)[1].lower()
+            filename = f"{uuid.uuid4().hex}{ext}"
             os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
             file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
         

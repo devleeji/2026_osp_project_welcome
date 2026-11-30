@@ -5,6 +5,52 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/reg_reviews.css') }}">
 
+<style>
+    /* 드래그 오버 시 강조 효과 */
+    .upload-box.drag-over {
+        border-color: var(--green-700);
+        background-color: var(--green-50);
+    }
+    /* 선택된 파일 목록 스타일 */
+    .file-list {
+        margin-top: 12px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        text-align: left;
+    }
+    .file-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f8f9fa;
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 13px;
+        color: var(--green-700);
+    }
+    .file-item-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 85%;
+    }
+    .file-remove-btn {
+        background: none;
+        border: none;
+        color: #888;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 14px;
+        padding: 0 4px;
+    }
+    .file-remove-btn:hover {
+        color: var(--danger);
+    }
+</style>
+
 <div class="reg-review-container review-page-body">
     <a href="{{ url_for('view_review') }}" class="back-btn">← 돌아가기</a>
     
@@ -67,7 +113,7 @@
             <div class="form-right">
                 <div class="photo-header">
                     <h3>리뷰 사진</h3>
-                    <div class="photo-count">0 / 5</div>
+                    <div class="photo-count" id="photo-count">0 / 5</div>
                 </div>
                 
                 <div class="upload-box" id="upload-box">
@@ -76,11 +122,10 @@
                     </div>
                     <p>여기에 사진을 드래그하여 올려주세요</p>
                     <span>또는 컴퓨터에서 파일 선택</span>
-                    <!-- 기본 파일 인풋은 숨기고, 커스텀 버튼으로 연결 -->
                     <button type="button" class="btn-photo-select" onclick="document.getElementById('file-input').click();">사진 선택하기</button>
-                    <input type="file" name="picture" id="file-input" accept=".jpg, .jpeg, .png" style="display: none;">
-                    <!-- 선택된 파일명 표시 영역 -->
-                    <div id="file-name-display" style="margin-top: 12px; font-size: 13px; font-weight: bold; color: var(--green-900);"></div>
+                    <input type="file" name="picture" id="file-input" accept=".jpg, .jpeg, .png" multiple style="display: none;">
+                    <!-- 선택된 파일 목록 표시 영역 -->
+                    <div id="file-list" class="file-list"></div>
                 </div>
                 
                 <div class="helper-text">
@@ -110,20 +155,111 @@
             ratingInput.value = val;
             ratingText.textContent = texts[val - 1];
             stars.forEach((s, i) => {
-                s.style.color = i < val ? '#2b4a3a' : '#e0e0e0'; // 선택된 별은 초록색, 안 된 별은 회색
+            s.style.color = i < val ? 'var(--green-700)' : '#e0e0e0';
             });
         });
     });
 
-    // 파일 선택 시 파일명 표시 스크립트
+    // 드래그 앤 드롭 & 최대 5장 파일 업로드 스크립트
+    const uploadBox = document.getElementById('upload-box');
     const fileInput = document.getElementById('file-input');
-    const fileNameDisplay = document.getElementById('file-name-display');
-    
-    fileInput.addEventListener('change', function() {
+    const fileListContainer = document.getElementById('file-list');
+    const photoCount = document.getElementById('photo-count');
+
+    const MAX_FILES = 5;
+    const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
+    const ALLOWED_TYPES = ['image/jpeg', 'image/png'];
+
+    let selectedFiles = [];
+
+    // 파일 추가 처리 (클릭 선택 & 드래그 앤 드롭 공통)
+    function handleFiles(files) {
+        const incoming = Array.from(files);
+
+        for (const file of incoming) {
+            if (!ALLOWED_TYPES.includes(file.type)) {
+                alert(`JPG 또는 PNG 파일만 업로드할 수 있습니다: ${file.name}`);
+                continue;
+            }
+            if (file.size > MAX_SIZE_BYTES) {
+                alert(`파일당 최대 10MB까지만 업로드할 수 있습니다: ${file.name}`);
+                continue;
+            }
+            if (selectedFiles.length >= MAX_FILES) {
+                alert(`사진은 최대 ${MAX_FILES}장까지 업로드할 수 있습니다.`);
+                break;
+            }
+            selectedFiles.push(file);
+        }
+
+        syncFileInput();
+        renderFileList();
+    }
+
+    // selectedFiles 배열을 실제 <input type="file">에 동기화
+    function syncFileInput() {
+        const dataTransfer = new DataTransfer();
+        selectedFiles.forEach(file => dataTransfer.items.add(file));
+        fileInput.files = dataTransfer.files;
+    }
+
+    // 선택된 파일 목록 및 카운트 UI 업데이트
+    function renderFileList() {
+        fileListContainer.innerHTML = '';
+        photoCount.textContent = `${selectedFiles.length} / ${MAX_FILES}`;
+
+        selectedFiles.forEach((file, index) => {
+            const item = document.createElement('div');
+            item.className = 'file-item';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'file-item-name';
+            nameSpan.textContent = file.name;
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'file-remove-btn';
+            removeBtn.textContent = '×';
+            removeBtn.addEventListener('click', () => {
+                selectedFiles.splice(index, 1);
+                syncFileInput();
+                renderFileList();
+            });
+
+            item.appendChild(nameSpan);
+            item.appendChild(removeBtn);
+            fileListContainer.appendChild(item);
+        });
+    }
+
+    // 파일 선택 버튼으로 추가했을 때
+    fileInput.addEventListener('change', function () {
         if (this.files && this.files.length > 0) {
-            fileNameDisplay.textContent = "선택된 파일: " + this.files[0].name;
-        } else {
-            fileNameDisplay.textContent = "";
+            handleFiles(this.files);
+        }
+    });
+
+    // 드래그 앤 드롭 이벤트
+    ['dragenter', 'dragover'].forEach(eventName => {
+        uploadBox.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            uploadBox.classList.add('drag-over');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        uploadBox.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            uploadBox.classList.remove('drag-over');
+        });
+    });
+
+    uploadBox.addEventListener('drop', (e) => {
+        const droppedFiles = e.dataTransfer.files;
+        if (droppedFiles && droppedFiles.length > 0) {
+            handleFiles(droppedFiles);
         }
     });
 </script>
