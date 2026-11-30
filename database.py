@@ -122,14 +122,22 @@ class DBhandler:
     # data: 폼 입력값 (title, content, rating) / item_id, product_name: 리뷰 대상 상품
     # img_filename: 서버에 저장한 사진 파일 이름 (사진 없으면 "")
     # 반환값: 새로 만들어진 review_id (Firebase 자동 키)
+    # img_filename: 사진 파일 이름 하나(문자열) 또는 여러 개(리스트, 최대 5장)
+    # - img_filename  : 첫 번째 사진 (목록·마이페이지 썸네일용, 기존 코드 호환)
+    # - img_filenames : 전체 사진 목록 (리뷰 상세용)
     def insert_review(self, data, item_id, product_name, img_filename, user_id):
+        if isinstance(img_filename, list):
+            img_filenames = [f for f in img_filename if f][:5]
+        else:
+            img_filenames = [img_filename] if img_filename else []
         review_info = {
             "title": data['title'],
             "content": data['content'],
             "rating": data['rating'],
             "item_id": item_id,
             "product_name": product_name,
-            "img_filename": img_filename,
+            "img_filename": img_filenames[0] if img_filenames else "",
+            "img_filenames": img_filenames,
             "user_id": user_id,
             "created_at": datetime.now().strftime("%b %d, %Y")
         }
@@ -138,16 +146,35 @@ class DBhandler:
         print(review_id, review_info)
         return review_id
 
+    # 리뷰 사진 필드 정리: 예전 방식(문자열 1개)·잘못 저장된 리스트 모두
+    # img_filename = 첫 사진(문자열), img_filenames = 전체 목록(리스트)로 맞춰서 돌려줌
+    @staticmethod
+    def _normalize_review(review):
+        if not isinstance(review, dict):
+            return review
+        first = review.get("img_filename")
+        files = review.get("img_filenames")
+        if isinstance(first, list):
+            files = files or first
+            first = first[0] if first else ""
+        if not isinstance(files, list):
+            files = [first] if first else []
+        review["img_filename"] = first or (files[0] if files else "")
+        review["img_filenames"] = [f for f in files if f]
+        return review
+
     # ===== 리뷰 목록 =====
     # {review_id: {title, content, rating, item_id, product_name, img_filename, user_id}} 반환
     def get_reviews(self):
         reviews = self.db.child("review").get().val()
-        return dict(reviews) if reviews else {}
+        if not reviews:
+            return {}
+        return {rid: self._normalize_review(r) for rid, r in dict(reviews).items()}
 
     # ===== 리뷰 상세 =====
     # review_id로 리뷰 하나 조회 (없으면 None)
     def get_review_by_id(self, review_id):
-        return self.db.child("review").child(review_id).get().val()
+        return self._normalize_review(self.db.child("review").child(review_id).get().val())
 
     # ===== 좋아요 (10 실습) =====
     # DB 구조: like / item_id / user_id : true

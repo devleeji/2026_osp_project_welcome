@@ -52,15 +52,13 @@
             {{ review.title }}
         </div>
 
-        {% set images = [review.img_filename] if review.img_filename is string else (review.img_filename or []) %}
-        {% if images %}
+        {% set photos = review.img_filenames or ([review.img_filename] if review.img_filename else []) %}
+        {% if photos %}
         <div class="photo-gallery">
-            {% for img in images %}
-                {% if img %}
-                <div class="photo-item">
-                    <img src="{{ url_for('static', filename='images/' + img) }}" alt="{{ review.title }} 이미지">
-                </div>
-                {% endif %}
+            {% for photo in photos %}
+            <div class="photo-item">
+                <img src="{{ url_for('static', filename='images/' + photo) }}" alt="{{ review.title }} 이미지 {{ loop.index }}">
+            </div>
             {% endfor %}
         </div>
         {% endif %}
