@@ -381,6 +381,22 @@
                 <button class="chip product-list-filter-chip" type="button" aria-pressed="false">기타</button>
             </div>
         </div>
+
+        <div class="product-list-filter-group" data-filter-type="rating">
+            <h2>
+                <svg class="product-list-symbol" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"></path>
+                </svg>
+                별점 선택
+            </h2>
+            <div class="product-list-filter-options" aria-label="상품 평균 별점">
+                <button class="chip product-list-filter-chip" type="button" data-filter-value="5" aria-pressed="false">5점</button>
+                <button class="chip product-list-filter-chip" type="button" data-filter-value="4" aria-pressed="false">4점</button>
+                <button class="chip product-list-filter-chip" type="button" data-filter-value="3" aria-pressed="false">3점</button>
+                <button class="chip product-list-filter-chip" type="button" data-filter-value="2" aria-pressed="false">2점</button>
+                <button class="chip product-list-filter-chip" type="button" data-filter-value="1" aria-pressed="false">1점</button>
+            </div>
+        </div>
     </section>
 
     {% set product_items = items|default([], true) %}
@@ -415,6 +431,7 @@
             data-category="{{ item_category }}"
             data-address="{{ item_address }}"
             data-price="{{ item.price|default(0, true) }}"
+            data-rating="{{ item.average_rating if item.average_rating is not none else '' }}"
         >
             <div class="product-list-image-area">
                 {% if item.img_path %}
@@ -474,6 +491,7 @@
             query: searchParams.get("q")?.trim() || "",
             category: null,
             address: null,
+            rating: null,
             sort: "최신순"
         };
 
@@ -490,7 +508,14 @@
                     .some(value => value.toLocaleLowerCase("ko-KR").includes(query));
                 const matchesCategory = !state.category || card.dataset.category === state.category;
                 const matchesAddress = !state.address || card.dataset.address === state.address;
-                return matchesQuery && matchesCategory && matchesAddress;
+                const selectedRating = Number(state.rating);
+                const rating = Number(card.dataset.rating);
+                const matchesRating = !state.rating || (
+                    card.dataset.rating !== "" &&
+                    rating >= selectedRating &&
+                    (selectedRating === 5 ? rating === 5 : rating < selectedRating + 1)
+                );
+                return matchesQuery && matchesCategory && matchesAddress && matchesRating;
             });
 
             return filtered.sort((a, b) => {
@@ -582,7 +607,7 @@
                     button.setAttribute("aria-pressed", "true");
                     button.classList.add("active");
                 }
-                state[group.dataset.filterType] = wasPressed ? null : button.textContent.trim();
+                state[group.dataset.filterType] = wasPressed ? null : (button.dataset.filterValue || button.textContent.trim());
                 history.replaceState({}, "", pageUrl(1));
                 showPage(1);
             });
