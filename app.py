@@ -270,18 +270,11 @@ def result():
         # 2. DB에 저장할 데이터에도 로그인한 아이디를 덮어씌움
         form_data = request.form.to_dict()
         form_data['seller_id'] = seller_id
-        DB.insert_item(product_name, form_data, "static/images/" + filename)
+        item_id = DB.insert_item(product_name, form_data, "static/images/" + filename)
 
-        return render_template(
-            "result.html",
-            product_name=product_name,
-            seller_id=seller_id,
-            price=price,
-            address=address,
-            status=status,
-            email=email,
-            image_file=filename
-        )
+        # 3. 등록한 상품의 상세 페이지로 이동 (새로고침해도 중복 등록되지 않도록 redirect)
+        flash("상품이 등록됐어요!")
+        return redirect(url_for('detail', item_id=item_id))
 
 # 로그인 처리 - 담당: 이지원
 @app.route("/login_confirm", methods=['POST'])
