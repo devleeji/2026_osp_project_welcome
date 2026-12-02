@@ -411,6 +411,7 @@
         <article
             class="product-list-card"
             data-name="{{ item_name }}"
+            data-seller="{{ item.seller_id|default('', true) }}"
             data-category="{{ item_category }}"
             data-address="{{ item_address }}"
             data-price="{{ item.price|default(0, true) }}"
@@ -467,21 +468,29 @@
         const resultTitle = document.getElementById("product-list-result-title");
         const empty = document.getElementById("product-list-filter-empty");
         const sortSelect = document.getElementById("product-list-sort-select");
+        const searchInput = document.querySelector('.search input[name="q"]');
+        const searchParams = new URLSearchParams(window.location.search);
         const state = {
+            query: searchParams.get("q")?.trim() || "",
             category: null,
             address: null,
             sort: "최신순"
         };
+
+        if (searchInput) searchInput.value = state.query;
 
         cards.forEach((card, index) => {
             card.dataset.originalIndex = index;
         });
 
         function filteredCards() {
+            const query = state.query.toLocaleLowerCase("ko-KR");
             const filtered = cards.filter(card => {
+                const matchesQuery = !query || [card.dataset.name, card.dataset.seller]
+                    .some(value => value.toLocaleLowerCase("ko-KR").includes(query));
                 const matchesCategory = !state.category || card.dataset.category === state.category;
                 const matchesAddress = !state.address || card.dataset.address === state.address;
-                return matchesCategory && matchesAddress;
+                return matchesQuery && matchesCategory && matchesAddress;
             });
 
             return filtered.sort((a, b) => {
@@ -550,7 +559,7 @@
                 card.hidden = index < start || index >= end;
             });
             count.textContent = visibleCards.length;
-            resultTitle.textContent = state.category || "전체 상품";
+            resultTitle.textContent = state.category || (state.query ? `"${state.query}" 검색 결과` : "전체 상품");
             empty.hidden = visibleCards.length !== 0;
             renderPagination(safePage, totalPages);
             if (moveFocus) {
