@@ -115,9 +115,6 @@
         border-radius: var(--product-list-radius-md);
         background: #fff;
     }
-    .product-list-filter-action {
-        width: 119px;
-    }
     .product-list-sort label {
         padding-left: var(--product-list-space-3);
         color: var(--product-list-muted);
@@ -263,6 +260,13 @@
         font-size: 16px;
         line-height: 22px;
     }
+    .product-list-info .product-list-price {
+        margin-top: 1px;
+        color: var(--product-list-dark);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 20px;
+    }
     .product-list-likes {
         display: inline-flex;
         height: 25px;
@@ -277,15 +281,6 @@
         font-size: 14px;
         line-height: 25px;
         white-space: nowrap;
-    }
-    .product-list-info .product-list-hours {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-        margin-top: 1px;
-        color: var(--product-list-dark);
-        font-size: 16px;
-        line-height: 20px;
     }
     .product-list-inline-icon {
         width: 1rem;
@@ -386,6 +381,22 @@
                 <button class="chip product-list-filter-chip" type="button" aria-pressed="false">기타</button>
             </div>
         </div>
+
+        <div class="product-list-filter-group" data-filter-type="rating">
+            <h2>
+                <svg class="product-list-symbol" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"></path>
+                </svg>
+                별점 선택
+            </h2>
+            <div class="product-list-filter-options" aria-label="상품 평균 별점">
+                <button class="chip product-list-filter-chip" type="button" data-filter-value="5" aria-pressed="false">5점</button>
+                <button class="chip product-list-filter-chip" type="button" data-filter-value="4" aria-pressed="false">4점</button>
+                <button class="chip product-list-filter-chip" type="button" data-filter-value="3" aria-pressed="false">3점</button>
+                <button class="chip product-list-filter-chip" type="button" data-filter-value="2" aria-pressed="false">2점</button>
+                <button class="chip product-list-filter-chip" type="button" data-filter-value="1" aria-pressed="false">1점</button>
+            </div>
+        </div>
     </section>
 
     {% set product_items = items|default([], true) %}
@@ -396,12 +407,6 @@
             <span class="product-list-count"><span id="product-list-count">{{ product_items|length }}</span>개</span>
         </div>
         <div class="product-list-sort">
-            <button class="btn btn-outline product-list-filter-action" id="product-list-filter-action" type="button">
-                <svg class="product-list-inline-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 6h4M12 6h8M9 3v6M4 12h10M18 12h2M15 9v6M4 18h2M10 18h10M7 15v6"></path>
-                </svg>
-                필터링
-            </button>
             <div class="product-list-sort-control">
                 <label for="product-list-sort-select">정렬 :</label>
                 <select id="product-list-sort-select">
@@ -422,9 +427,11 @@
         <article
             class="product-list-card"
             data-name="{{ item_name }}"
+            data-seller="{{ item.seller_id|default('', true) }}"
             data-category="{{ item_category }}"
             data-address="{{ item_address }}"
             data-price="{{ item.price|default(0, true) }}"
+            data-rating="{{ item.average_rating if item.average_rating is not none else '' }}"
         >
             <div class="product-list-image-area">
                 {% if item.img_path %}
@@ -454,13 +461,8 @@
                     {% endif %}
                 </div>
                 <h3 class="product-list-name"><a class="product-list-card-link" href="/detail/{{ item_key|urlencode }}">{{ item_name }}</a></h3>
+                {% if item.price is defined and item.price != '' %}<p class="product-list-price">₩{{ item.price }}</p>{% endif %}
                 {% if item.seller_id %}<p class="product-list-seller">@{{ item.seller_id }}</p>{% endif %}
-                {% if item.opening_hours %}
-                <p class="product-list-hours">
-                    <svg class="product-list-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
-                    {{ item.opening_hours }}
-                </p>
-                {% endif %}
             </div>
         </article>
         {% endfor %}
@@ -483,28 +485,43 @@
         const resultTitle = document.getElementById("product-list-result-title");
         const empty = document.getElementById("product-list-filter-empty");
         const sortSelect = document.getElementById("product-list-sort-select");
-        const filterAction = document.getElementById("product-list-filter-action");
+        const searchInput = document.querySelector('.search input[name="q"]');
+        const searchParams = new URLSearchParams(window.location.search);
         const state = {
+            query: searchParams.get("q")?.trim() || "",
             category: null,
             address: null,
+            rating: null,
             sort: "최신순"
         };
+
+        if (searchInput) searchInput.value = state.query;
 
         cards.forEach((card, index) => {
             card.dataset.originalIndex = index;
         });
 
         function filteredCards() {
+            const query = state.query.toLocaleLowerCase("ko-KR");
             const filtered = cards.filter(card => {
+                const matchesQuery = !query || [card.dataset.name, card.dataset.seller]
+                    .some(value => value.toLocaleLowerCase("ko-KR").includes(query));
                 const matchesCategory = !state.category || card.dataset.category === state.category;
                 const matchesAddress = !state.address || card.dataset.address === state.address;
-                return matchesCategory && matchesAddress;
+                const selectedRating = Number(state.rating);
+                const rating = Number(card.dataset.rating);
+                const matchesRating = !state.rating || (
+                    card.dataset.rating !== "" &&
+                    rating >= selectedRating &&
+                    (selectedRating === 5 ? rating === 5 : rating < selectedRating + 1)
+                );
+                return matchesQuery && matchesCategory && matchesAddress && matchesRating;
             });
 
             return filtered.sort((a, b) => {
                 if (state.sort === "가격 낮은순") return Number(a.dataset.price) - Number(b.dataset.price);
                 if (state.sort === "가격 높은순") return Number(b.dataset.price) - Number(a.dataset.price);
-                return Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex);
+                return Number(b.dataset.originalIndex) - Number(a.dataset.originalIndex);
             });
         }
 
@@ -567,7 +584,7 @@
                 card.hidden = index < start || index >= end;
             });
             count.textContent = visibleCards.length;
-            resultTitle.textContent = state.category || "전체 상품";
+            resultTitle.textContent = state.category || (state.query ? `"${state.query}" 검색 결과` : "전체 상품");
             empty.hidden = visibleCards.length !== 0;
             renderPagination(safePage, totalPages);
             if (moveFocus) {
@@ -590,7 +607,7 @@
                     button.setAttribute("aria-pressed", "true");
                     button.classList.add("active");
                 }
-                state[group.dataset.filterType] = wasPressed ? null : button.textContent.trim();
+                state[group.dataset.filterType] = wasPressed ? null : (button.dataset.filterValue || button.textContent.trim());
                 history.replaceState({}, "", pageUrl(1));
                 showPage(1);
             });
@@ -600,12 +617,6 @@
             state.sort = sortSelect.value;
             history.replaceState({}, "", pageUrl(1));
             showPage(1);
-        });
-
-        filterAction.addEventListener("click", () => {
-            const selectedFilter = document.querySelector(".product-list-filter-chip[aria-pressed='true']");
-            (selectedFilter || document.querySelector(".product-list-filter-chip")).focus();
-            document.querySelector(".product-list-controls").scrollIntoView({ behavior: "smooth", block: "start" });
         });
 
         // 하트 = 좋아요 (상세 페이지와 같은 /like/<item_id> 사용, 새로고침 없이 하트와 숫자만 갱신)

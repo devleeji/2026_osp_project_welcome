@@ -15,11 +15,33 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 from database import DBhandler
 DB = DBhandler()
 
+def get_product_list_items(user_id=None):
+    items = DB.get_items_with_likes(user_id)
+    rating_totals = {}
+    rating_counts = {}
+
+    for review in (DB.get_reviews() or {}).values():
+        item_id = review.get('item_id')
+        if item_id not in items:
+            continue
+        try:
+            rating = float(review.get('rating'))
+        except (TypeError, ValueError):
+            continue
+        rating_totals[item_id] = rating_totals.get(item_id, 0) + rating
+        rating_counts[item_id] = rating_counts.get(item_id, 0) + 1
+
+    for item_id, item in items.items():
+        count = rating_counts.get(item_id, 0)
+        item['average_rating'] = rating_totals[item_id] / count if count else None
+
+    return items
+
 # 메인 페이지 (루트 라우팅)
 @app.route("/")
 def index():
     # main page = product list
-    return render_template("list.html", items=DB.get_items_with_likes(session.get('id')))
+    return render_template("list.html", items=get_product_list_items(session.get('id')))
 
 # 로그인 페이지 - 담당: 이지원
 @app.route("/login")
@@ -61,7 +83,7 @@ def check_id():
 # 상품 목록 - 담당: 양설아
 @app.route("/list")
 def view_list():
-    return render_template("list.html", items=DB.get_items_with_likes(session.get('id')))
+    return render_template("list.html", items=get_product_list_items(session.get('id')))
 
 
 # 리뷰 목록 - 담당: 양설아 (데이터 연동 및 페이지네이션: 이지원)
