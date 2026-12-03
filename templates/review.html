@@ -135,7 +135,7 @@
         {% set writer = rev.user_id|default('익명', true) %}
         {% set rating_val = rev.rating|default(0, true)|float %}
         {% set rating_int = rating_val|int %}
-        <div class="review-card" onclick="location.href='{{ url_for('review_detail', review_id=review_id) }}'">
+        <div class="review-card" onclick="location.href='{{ url_for('review_detail', review_id=review_id, item_id=selected_item_id or None) }}'">
             <div>
                 <div class="card-header">
                     <div class="user-info">
@@ -154,7 +154,7 @@
                 </div>
             </div>
             <div class="photo-grid">
-                <a href="{{ url_for('review_detail', review_id=review_id) }}" class="photo-link" onclick="event.stopPropagation();">
+                <a href="{{ url_for('review_detail', review_id=review_id, item_id=selected_item_id or None) }}" class="photo-link" onclick="event.stopPropagation();">
                     {% if rev.img_filename %}
                     {% set thumb = rev.img_filename if rev.img_filename is string else (rev.img_filename[0] if rev.img_filename else '') %}
                     {% if thumb %}

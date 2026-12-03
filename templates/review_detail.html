@@ -13,7 +13,7 @@
 {% set full_stars = rating_val | round(0, 'floor') | int %}
 
 <div class="review-detail-container review-page-body">
-    <a href="{{ url_for('view_review') }}" class="back-btn">← 돌아가기</a>
+    <a href="{{ url_for('view_review', item_id=request.args.get('item_id') or None) }}" class="back-btn">← 돌아가기</a>
     
     <div class="page-header">
         <h2>리뷰 상세</h2>
@@ -70,7 +70,7 @@
     </div>
 
     <div class="bottom-action">
-        <a href="{{ url_for('view_review') }}" class="btn btn-primary back-list-btn">← Back to List</a>
+        <a href="{{ url_for('view_review', item_id=request.args.get('item_id') or None) }}" class="btn btn-primary back-list-btn">← Back to List</a>
     </div>
 </div>
 

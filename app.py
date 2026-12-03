@@ -253,7 +253,7 @@ def reg_review_post(item_id):
 
     DB.insert_review(data, item_id, product_name, filenames, user_id)
     
-    return redirect(url_for('view_review'))
+    return redirect(url_for('view_review', item_id=item_id))
 
 # 리뷰 상세 - 담당 : 황보희
 @app.route('/review_detail/<review_id>')
