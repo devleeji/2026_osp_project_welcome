@@ -1,0 +1,2 @@
+flask
+pyrebase4==4.9.0
