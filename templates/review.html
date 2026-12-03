@@ -81,6 +81,9 @@
 
     <!-- 리뷰 필터 바 -->
     <form method="GET" action="{{ url_for('view_review') }}" class="review-filter-bar">
+        {% if selected_item_id %}
+        <input type="hidden" name="item_id" value="{{ selected_item_id }}">
+        {% endif %}
         <div class="filter-left">
             <!-- 위치 -->
             <select name="location" class="filter-select" onchange="this.form.submit()">
@@ -115,7 +118,7 @@
 
         <!-- 맨 오른쪽 정렬 -->
         <div class="filter-right">
-            <span class="filter-label">필터링 :</span>
+            <span class="filter-label">정렬 :</span>
             <select name="sort" class="filter-select" onchange="this.form.submit()">
                 <option value="latest" {% if sort_by != 'oldest' %}selected{% endif %}>최신순</option>
                 <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>오래된순</option>
@@ -181,11 +184,11 @@
     {% if total_reviews > 0 %}
     <div class="pagination-wrapper">
         <div class="pagination-controls">
-            <a href="{{ url_for('view_review', page=page-1, location=selected_location, category=selected_category, rating=selected_rating, with_photo=with_photo, sort=sort_by) }}" class="page-arrow {{ 'disabled' if page <= 1 else '' }}"><</a>
+            <a href="{{ url_for('view_review', page=page-1, item_id=selected_item_id or None, location=selected_location, category=selected_category, rating=selected_rating, with_photo=with_photo, sort=sort_by) }}" class="page-arrow {{ 'disabled' if page <= 1 else '' }}"><</a>
             {% for p in range(1, total_pages + 1) %}
-            <a href="{{ url_for('view_review', page=p, location=selected_location, category=selected_category, rating=selected_rating, with_photo=with_photo, sort=sort_by) }}" class="page-num {{ 'active' if p == page else '' }}">{{ p }}</a>
+            <a href="{{ url_for('view_review', page=p, item_id=selected_item_id or None, location=selected_location, category=selected_category, rating=selected_rating, with_photo=with_photo, sort=sort_by) }}" class="page-num {{ 'active' if p == page else '' }}">{{ p }}</a>
             {% endfor %}
-            <a href="{{ url_for('view_review', page=page+1, location=selected_location, category=selected_category, rating=selected_rating, with_photo=with_photo, sort=sort_by) }}" class="page-arrow {{ 'disabled' if page >= total_pages else '' }}">></a>
+            <a href="{{ url_for('view_review', page=page+1, item_id=selected_item_id or None, location=selected_location, category=selected_category, rating=selected_rating, with_photo=with_photo, sort=sort_by) }}" class="page-arrow {{ 'disabled' if page >= total_pages else '' }}">></a>
         </div>
         <div class="pagination-info">Page {{ page }} of {{ total_pages }} · {{ per_page }} reviews per page</div>
     </div>

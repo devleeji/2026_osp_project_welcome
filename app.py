@@ -93,6 +93,7 @@ def view_review():
     per_page = 4  # 2x2 레이아웃, 한 페이지당 4개
 
     # 필터 및 정렬 파라미터 받기
+    selected_item_id = request.args.get('item_id', '').strip()  # 추가 : 상품 ID 받기
     selected_location = request.args.get('location', '').strip()
     selected_category = request.args.get('category', '').strip()
     selected_rating = request.args.get('rating', '').strip()
@@ -113,6 +114,10 @@ def view_review():
 
     filtered_reviews = []
     for rev_id, rev in all_reviews:
+        # 추가 : 상품 상세에서 넘어온 경우 해당 상품 리뷰만 필터링
+        if selected_item_id and str(rev.get('item_id', '')) != selected_item_id:
+            continue
+
         item = all_items_dict.get(rev.get('item_id'), {}) or {}
         item_loc = str(item.get('address') or rev.get('location') or '')
         item_cat = str(item.get('category') or item.get('type') or rev.get('category') or '')
@@ -190,6 +195,7 @@ def view_review():
         selected_category=selected_category,
         selected_rating=selected_rating,
         with_photo=with_photo,
+        selected_item_id=selected_item_id,
         sort_by=sort_by
     )
 

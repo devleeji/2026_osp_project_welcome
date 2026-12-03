@@ -57,7 +57,10 @@
         <div class="photo-gallery">
             {% for photo in photos %}
             <div class="photo-item">
-                <img src="{{ url_for('static', filename='images/' + photo) }}" alt="{{ review.title }} 이미지 {{ loop.index }}">
+                <img src="{{ url_for('static', filename='images/' + photo) }}"
+                     alt="{{ review.title }} 이미지 {{ loop.index }}"
+                     onclick="openImageModal({{ loop.index0 }})"
+                     class="zoomable-photo">
             </div>
             {% endfor %}
         </div>
@@ -70,4 +73,169 @@
         <a href="{{ url_for('view_review') }}" class="btn btn-primary back-list-btn">← Back to List</a>
     </div>
 </div>
+
+<!-- 이미지 확대 모달 (슬라이드 지원) -->
+<div id="imageModal" class="img-modal" onclick="closeImageModal()">
+    <button type="button" class="img-modal-close" onclick="closeImageModal()" aria-label="닫기">×</button>
+    <button type="button" id="modalPrevBtn" class="img-modal-nav prev" onclick="changeModalImage(-1, event)" aria-label="이전 사진">❮</button>
+    <div class="img-modal-body" onclick="event.stopPropagation()">
+        <img id="modalImage" class="img-modal-content" src="" alt="리뷰 사진 확대">
+        <div id="modalCounter" class="img-modal-counter"></div>
+    </div>
+    <button type="button" id="modalNextBtn" class="img-modal-nav next" onclick="changeModalImage(1, event)" aria-label="다음 사진">❯</button>
+</div>
+
+<style>
+    .zoomable-photo {
+        cursor: zoom-in;
+        transition: transform 0.2s ease;
+    }
+    .zoomable-photo:hover {
+        transform: scale(1.02);
+    }
+    .img-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0, 0, 0, 0.82);
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+    }
+    .img-modal.open {
+        display: flex;
+    }
+    .img-modal-body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+    .img-modal-content {
+        max-width: 82vw;
+        max-height: 80vh;
+        object-fit: contain;
+        border-radius: 8px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    .img-modal-counter {
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 14px;
+        font-weight: 500;
+        background: rgba(0, 0, 0, 0.45);
+        padding: 4px 14px;
+        border-radius: 999px;
+    }
+    .img-modal-close {
+        position: fixed;
+        top: 20px;
+        right: 28px;
+        background: none;
+        border: none;
+        color: #ffffff;
+        font-size: 36px;
+        line-height: 1;
+        cursor: pointer;
+        z-index: 10000;
+    }
+    .img-modal-close:hover {
+        opacity: 0.75;
+    }
+    .img-modal-nav {
+        position: fixed;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+        font-size: 22px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s ease;
+        z-index: 10000;
+    }
+    .img-modal-nav:hover {
+        background: rgba(255, 255, 255, 0.34);
+    }
+    .img-modal-nav.prev {
+        left: 24px;
+    }
+    .img-modal-nav.next {
+        right: 24px;
+    }
+    @media (max-width: 600px) {
+        .img-modal-nav {
+            width: 38px;
+            height: 38px;
+            font-size: 18px;
+        }
+        .img-modal-nav.prev { left: 10px; }
+        .img-modal-nav.next { right: 10px; }
+    }
+</style>
+
+<script>
+    let currentModalIndex = 0;
+
+    function getGallerySources() {
+        return Array.from(document.querySelectorAll('.zoomable-photo')).map(img => img.src);
+    }
+
+    function updateModalView() {
+        const sources = getGallerySources();
+        if (!sources.length) return;
+
+        const modalImg = document.getElementById('modalImage');
+        const prevBtn = document.getElementById('modalPrevBtn');
+        const nextBtn = document.getElementById('modalNextBtn');
+        const counter = document.getElementById('modalCounter');
+
+        modalImg.src = sources[currentModalIndex];
+
+        if (sources.length > 1) {
+            prevBtn.style.display = 'flex';
+            nextBtn.style.display = 'flex';
+            counter.style.display = 'block';
+            counter.textContent = `${currentModalIndex + 1} / ${sources.length}`;
+        } else {
+            prevBtn.style.display = 'none';
+            nextBtn.style.display = 'none';
+            counter.style.display = 'none';
+        }
+    }
+
+    function openImageModal(index) {
+        currentModalIndex = index;
+        updateModalView();
+        document.getElementById('imageModal').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function changeModalImage(step, event) {
+        if (event) event.stopPropagation();
+        const sources = getGallerySources();
+        if (sources.length <= 1) return;
+        currentModalIndex = (currentModalIndex + step + sources.length) % sources.length;
+        updateModalView();
+    }
+
+    function closeImageModal() {
+        document.getElementById('imageModal').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', function (e) {
+        const modal = document.getElementById('imageModal');
+        if (!modal.classList.contains('open')) return;
+        if (e.key === 'Escape') closeImageModal();
+        if (e.key === 'ArrowLeft') changeModalImage(-1);
+        if (e.key === 'ArrowRight') changeModalImage(1);
+    });
+</script>
 {% endblock %}
