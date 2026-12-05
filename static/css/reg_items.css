@@ -1,31 +1,31 @@
 /* 상품 등록: 공통 style.css 이후 적용 */
-.regi .back-link { display:block; margin-bottom:24px; color:var(--text-sub); font-size:var(--fs-sm); }
-.regi h1 { font-size:var(--fs-2xl); }
-.regi h2 { font-size:var(--fs-lg); }
-.regi .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
-.regi > .section-header { padding-bottom:20px; border-bottom:1px solid var(--line); }
-.regi .campus-pill { padding:8px 14px; border-radius:var(--radius-pill); background:var(--green-50); color:var(--green-700); font-size:var(--fs-xs); }
-.regi .registration-grid { display:grid; grid-template-columns:2.2fr 1fr; gap:44px; padding-top:24px; }
-.regi .reg-green { color:var(--green-700); }
-.regi .reg-small, .regi small { color:var(--text-sub); font-size:var(--fs-xs); }
-.regi .form-group { margin-bottom:20px; }
-.regi .form-group label { font-size:var(--fs-md); }
-.regi .form-group small { display:block; }
-.regi .form-group textarea { font-family:inherit; }
-.regi .field-row, .regi .field-2-1-row { display:grid; gap:22px; }
-.regi .field-row { grid-template-columns:1fr 1fr; }
-.regi .field-2-1-row { grid-template-columns:2fr 1fr; }
-.regi .form-group textarea + div { color:var(--text-sub); font-size:var(--fs-xs); }
-.regi .photo-box { display:flex; align-items:center; justify-content:center; min-height:238px; padding:20px; border:1px dashed var(--line); border-radius:var(--radius-md); background:var(--surface); text-align:center; }
-.regi .photo-text { display:block; margin-bottom:8px; }
-.regi .photo-select { display:inline-block; margin-top:12px; padding:8px 16px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--white); color:var(--green-700); cursor:pointer; }
-.regi .file-input { display:none; }
-.regi .photo-preview { margin-top:12px; color:var(--text-sub); font-size:var(--fs-xs); }
-.regi .photo-preview img { width:100%; max-height:240px; object-fit:contain; }
-.regi .photo-section p { margin-top:20px; }
-.regi .form-actions { display:flex; justify-content:flex-end; gap:12px; margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
+ .back-link { display:block; margin-bottom:24px; color:var(--text-sub); font-size:var(--fs-sm); }
+ h1 { font-size:var(--fs-2xl); }
+ h2 { font-size:var(--fs-lg); }
+ .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+ main > .section-header { padding-bottom:20px; border-bottom:1px solid var(--line); }
+ .campus-pill { padding:8px 14px; border-radius:var(--radius-pill); background:var(--green-50); color:var(--green-700); font-size:var(--fs-xs); }
+ stration-grid { display:grid; grid-template-columns:2.2fr 1fr; gap:44px; padding-top:24px; }
+ .reg-green { color:var(--green-700); }
+ .reg-small,  small { color:var(--text-sub); font-size:var(--fs-xs); }
+ .form-group { margin-bottom:20px; }
+ .form-group label { font-size:var(--fs-md); }
+ .form-group small { display:block; }
+ .form-group textarea { font-family:inherit; }
+ .field-row,  .field-2-1-row { display:grid; gap:22px; }
+ .field-row { grid-template-columns:1fr 1fr; }
+ .field-2-1-row { grid-template-columns:2fr 1fr; }
+ .form-group textarea + div { color:var(--text-sub); font-size:var(--fs-xs); }
+ .photo-box { display:flex; align-items:center; justify-content:center; min-height:238px; padding:20px; border:1px dashed var(--line); border-radius:var(--radius-md); background:var(--surface); text-align:center; }
+ .photo-text { display:block; margin-bottom:8px; }
+ .photo-select { display:inline-block; margin-top:12px; padding:8px 16px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--white); color:var(--green-700); cursor:pointer; }
+ .file-input { display:none; }
+ .photo-preview { margin-top:12px; color:var(--text-sub); font-size:var(--fs-xs); }
+ .photo-preview img { width:100%; max-height:240px; object-fit:contain; }
+ .photo-section p { margin-top:20px; }
+ .form-actions { display:flex; justify-content:flex-end; gap:12px; margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
 @media (max-width:760px) {
-  .regi .registration-grid { grid-template-columns:1fr; gap:24px; }
-  .regi .field-row, .regi .field-2-1-row { grid-template-columns:1fr; gap:0; }
-  .regi h1 { font-size:var(--fs-xl); }
+   stration-grid { grid-template-columns:1fr; gap:24px; }
+   .field-row,  .field-2-1-row { grid-template-columns:1fr; gap:0; }
+   h1 { font-size:var(--fs-xl); }
 }

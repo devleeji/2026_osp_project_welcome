@@ -292,6 +292,7 @@ def result():
         # 2. DB에 저장할 데이터에도 로그인한 아이디를 덮어씌움
         form_data = request.form.to_dict()
         form_data['seller_id'] = seller_id
+        form_data['email'] = session.get('email', '')
         item_id = DB.insert_item(product_name, form_data, "static/images/" + filename)
 
         # 3. 등록한 상품의 상세 페이지로 이동 (새로고침해도 중복 등록되지 않도록 redirect)
@@ -309,6 +310,7 @@ def login_user():
         user = DB.get_user(id_)
         session['nickname'] = user.get('nickname') if user else id_
         session.permanent = bool(request.form.get('remember'))
+        session['email'] = user.get('email') if user else ''
         return redirect(url_for('index'))
     else:
         flash("Wrong ID or PW!")

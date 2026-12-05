@@ -2,7 +2,7 @@
 {% block title %}상품 등록 - Ewha Market{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/reg_items.css') }}">
-<main class="regi">
+<main class>
   <a class="back-link" href="{{ request.referrer or '/' }}">← &nbsp;돌아가기</a>
   <div class="section-header">
     <h1>상품 등록</h1>
@@ -66,7 +66,7 @@
         </div>
         <div class="form-group">
           <label for="email">이메일 <span class="reg-green">*</span></label>
-          <input type="email" id="email" name="email" placeholder="example@ewha.ac.kr" required>
+          <input type="email" id="email" name="email" value="{{ session.get('email', '') }}" readonly>
         </div>
         <div class="form-group">
           <label for="description">상세 설명 <span class="reg-green">*</span></label>
@@ -105,7 +105,7 @@
   const count = document.getElementById('photo-count');
   const preview = document.getElementById('photo-preview');
   const zone = document.getElementById('upload-zone');
-  const form = document.querySelector('.regi form');
+  const form = document.querySelector('main form');
   const placeholder = '사진을 선택하면 여기에 표시됩니다.';
   let previewUrl = null;
 
