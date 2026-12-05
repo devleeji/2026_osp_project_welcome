@@ -30,6 +30,8 @@
 
             <!-- 로그인 상태에 따라 바뀌는 메뉴 -->
             <nav class="header-nav">
+                <!-- 리뷰보기: 로그인 여부와 상관없이 전체 리뷰 목록으로 이동 -->
+                <a href="{{ url_for('view_review') }}" class="nav-link">리뷰보기</a>
                 {% if session['id'] %}
                 <span class="nav-link">Hello, {{ session['nickname'] or session['id'] }}!</span>
                 <a href="{{ url_for('logout') }}" class="btn btn-primary btn-sm">로그아웃</a>
