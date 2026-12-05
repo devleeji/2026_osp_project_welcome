@@ -9,3 +9,6 @@ __pycache__/
 .vscode/
 .DS_Store
 authentication/
+
+# Firebase 백업 파일 (회원 정보 포함, 업로드 금지)
+backup/
