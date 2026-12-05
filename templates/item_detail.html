@@ -11,13 +11,36 @@
 <div class="detail-container">
     <div class="detail-layout">
         <section class="product-gallery" aria-label="상품 이미지">
+                        {# 사진 여러 장: img_paths(새 방식) → 없으면 img_path 한 장(기존 상품) #}
+            {% set photos = item.img_paths or ([item.img_path] if item.img_path and item.img_path != 'static/images/' else []) %}
             <div class="main-image">
-                {% if item.img_path %}
-                <img src="{{ url_for('static', filename=item.img_path.replace('static/', '', 1)) }}" alt="{{ item.product_name }} 이미지">
+                {% if photos %}
+                <img id="main-photo" src="{{ url_for('static', filename=photos[0].replace('static/', '', 1)) }}" alt="{{ item.product_name }} 이미지">
                 {% else %}
                 <div class="image-placeholder">등록된 상품 이미지가 없습니다.</div>
                 {% endif %}
             </div>
+            {% if photos|length > 1 %}
+            <div class="thumb-row">
+                {% for photo in photos %}
+                <button type="button" class="thumb{% if loop.first %} active{% endif %}"
+                        data-src="{{ url_for('static', filename=photo.replace('static/', '', 1)) }}"
+                        aria-label="{{ loop.index }}번째 사진 보기">
+                    <img src="{{ url_for('static', filename=photo.replace('static/', '', 1)) }}" alt="">
+                </button>
+                {% endfor %}
+            </div>
+            <script>
+            // 작은 사진을 누르면 큰 사진이 바뀜
+            document.querySelectorAll('.thumb-row .thumb').forEach(function (thumb) {
+                thumb.addEventListener('click', function () {
+                    document.getElementById('main-photo').src = thumb.dataset.src;
+                    document.querySelectorAll('.thumb-row .thumb').forEach(function (t) { t.classList.remove('active'); });
+                    thumb.classList.add('active');
+                });
+            });
+            </script>
+            {% endif %}
         </section>
         <section class="product-info" aria-label="상품 정보">
             <div class="product-heading">

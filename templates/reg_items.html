@@ -77,18 +77,18 @@
       <aside class="photo-section">
         <div class="section-header">
           <h2>사진 <span class="reg-green">*</span></h2>
-          <span class="reg-small" id="photo-count">0 / 1</span>
+          <span class="reg-small" id="photo-count">0 / 5</span>
         </div>
         <div id="upload-zone" class="photo-box">
           <div class="photo-inner">
             <strong class="photo-text">여기에 사진을 드래그하여 올려주세요</strong>
             <div class="reg-small">또는 컴퓨터에서 파일 선택</div>
             <label class="photo-select" for="picture">사진 선택하기</label>
-            <input class="file-input" type="file" id="picture" name="picture" accept="image/jpeg,image/png" required>
+            <input class="file-input" type="file" id="picture" name="picture" accept="image/jpeg,image/png" multiple>
           </div>
         </div>
         <div id="photo-preview" class="photo-preview"><span>사진을 선택하면 여기에 표시됩니다.</span></div>
-        <p class="reg-small">JPG 또는 PNG (파일당 최대 10MB)</p>
+        <p class="reg-small">JPG 또는 PNG, 최대 5장 (파일당 최대 10MB). 첫 번째 사진이 대표 사진이 됩니다.</p>
       </aside>
     </div>
     <div class="form-actions">
@@ -101,67 +101,105 @@
 (function () {
   const description = document.getElementById('description');
   const length = document.getElementById('description-length');
-  const input = document.getElementById('picture');
+    const input = document.getElementById('picture');
   const count = document.getElementById('photo-count');
   const preview = document.getElementById('photo-preview');
   const zone = document.getElementById('upload-zone');
   const form = document.querySelector('main form');
   const placeholder = '사진을 선택하면 여기에 표시됩니다.';
-  let previewUrl = null;
+  const MAX_PHOTOS = 5;
+  let selected = [];      // 선택한 사진 파일 목록 (최대 5장)
+  let previewUrls = [];
 
   description.addEventListener('input', () => {
     length.textContent = description.value.length;
   });
 
-  function clearPreview() {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = null;
+  function isValid(file) {
+    return ['image/jpeg', 'image/png'].includes(file.type) && file.size <= 10 * 1024 * 1024;
+  }
+
+  // 사진 추가: 기존 선택에 이어 붙이고, 5장이 넘으면 앞의 5장만 사용
+  function addFiles(fileList) {
+    const files = Array.from(fileList);
+    const valid = files.filter(isValid);
+    if (valid.length < files.length) {
+      alert('10MB 이하의 JPG 또는 PNG 파일만 올릴 수 있습니다.');
+    }
+    selected = selected.concat(valid);
+    if (selected.length > MAX_PHOTOS) {
+      alert('사진은 최대 ' + MAX_PHOTOS + '장까지 올릴 수 있습니다.');
+      selected = selected.slice(0, MAX_PHOTOS);
+    }
+    syncInput();
+  }
+
+  // 화면의 선택 목록을 실제 <input> 파일 목록과 맞추고 미리보기 다시 그리기
+  function syncInput() {
+    const transfer = new DataTransfer();
+    selected.forEach(file => transfer.items.add(file));
+    input.files = transfer.files;
+    renderPreview();
+  }
+
+  function renderPreview() {
+    previewUrls.forEach(url => URL.revokeObjectURL(url));
+    previewUrls = [];
     preview.replaceChildren();
-    const span = document.createElement('span');
-    span.textContent = placeholder;
-    preview.appendChild(span);
-    count.textContent = '0 / 1';
-  }
-
-  function updatePreview() {
-    const file = input.files[0];
-    if (!file) {
-      clearPreview();
+    count.textContent = selected.length + ' / ' + MAX_PHOTOS;
+    if (selected.length === 0) {
+      preview.classList.remove('has-photos');
+      const span = document.createElement('span');
+      span.textContent = placeholder;
+      preview.appendChild(span);
       return;
     }
-    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 10 * 1024 * 1024) {
-      alert('10MB 이하의 JPG 또는 PNG 파일을 선택해 주세요.');
-      input.value = '';
-      clearPreview();
-      return;
-    }
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = URL.createObjectURL(file);
-    const image = document.createElement('img');
-    image.alt = '선택한 상품 사진';
-    image.src = previewUrl;
-    preview.replaceChildren(image);
-    count.textContent = '1 / 1';
+    preview.classList.add('has-photos');
+    selected.forEach((file, index) => {
+      const url = URL.createObjectURL(file);
+      previewUrls.push(url);
+      const box = document.createElement('div');
+      box.className = 'photo-thumb';
+      const image = document.createElement('img');
+      image.alt = (index + 1) + '번째 상품 사진';
+      image.src = url;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'photo-remove';
+      remove.setAttribute('aria-label', (index + 1) + '번째 사진 삭제');
+      remove.textContent = '×';
+      remove.addEventListener('click', () => {
+        selected.splice(index, 1);
+        syncInput();
+      });
+      box.append(image, remove);
+      preview.appendChild(box);
+    });
   }
 
-  input.addEventListener('change', updatePreview);
+  // 파일 선택 창에서 고르면 기존 선택에 추가
+  input.addEventListener('change', () => {
+    const chosen = Array.from(input.files).filter(file => !selected.includes(file));
+    addFiles(chosen);
+  });
   zone.addEventListener('dragover', event => event.preventDefault());
   zone.addEventListener('drop', event => {
     event.preventDefault();
-    const files = event.dataTransfer.files;
-    if (files.length !== 1) {
-      alert('사진은 1장만 선택할 수 있습니다.');
-      return;
+    addFiles(event.dataTransfer.files);
+  });
+
+  // 사진 없이 등록하려고 하면 막기
+  form.addEventListener('submit', event => {
+    if (selected.length === 0) {
+      event.preventDefault();
+      alert('상품 사진을 1장 이상 올려 주세요.');
     }
-    const transfer = new DataTransfer();
-    transfer.items.add(files[0]);
-    input.files = transfer.files;
-    updatePreview();
   });
   form.addEventListener('reset', () => {
     setTimeout(() => {
       length.textContent = '0';
-      clearPreview();
+      selected = [];
+      syncInput();
     }, 0);
   });
 })();

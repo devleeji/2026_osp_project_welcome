@@ -5,6 +5,10 @@
 .detail-layout { display:grid; grid-template-columns:1fr 1fr; gap:60px; }
 .main-image { width:100%; overflow:hidden; border-radius:var(--radius-md); background:var(--surface); }
 .main-image img { width:100%; aspect-ratio:1.23; object-fit:cover; }
+.thumb-row { display:flex; gap:10px; margin-top:12px; }
+.thumb { width:72px; height:72px; padding:0; overflow:hidden; border:2px solid transparent; border-radius:var(--radius-sm); background:var(--surface); cursor:pointer; }
+.thumb img { width:100%; height:100%; object-fit:cover; }
+.thumb.active { border-color:var(--green-700); }
 .image-placeholder { display:flex; align-items:center; justify-content:center; min-height:320px; color:var(--text-sub); }
 .product-info { display:flex; flex-direction:column; min-height:490px; }
 .product-heading { display:flex; align-items:center; flex-wrap:wrap; gap:14px; }

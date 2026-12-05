@@ -22,6 +22,10 @@
  .file-input { display:none; }
  .photo-preview { margin-top:12px; color:var(--text-sub); font-size:var(--fs-xs); }
  .photo-preview img { width:100%; max-height:240px; object-fit:contain; }
+.photo-preview.has-photos { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+ .photo-thumb { position:relative; }
+ .photo-thumb img { width:100%; aspect-ratio:1; max-height:none; object-fit:cover; border-radius:var(--radius-sm); }
+ .photo-remove { position:absolute; top:4px; right:4px; width:22px; height:22px; border:none; border-radius:50%; background:rgba(0,0,0,0.55); color:#fff; font-size:13px; line-height:22px; cursor:pointer; }
  .photo-section p { margin-top:20px; }
  .form-actions { display:flex; justify-content:flex-end; gap:12px; margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
 @media (max-width:760px) {

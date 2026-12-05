@@ -16,7 +16,15 @@ class DBhandler:
     # key: Firebase 자동 생성 키(item_id) / fields: 상품명, 판매자 ID, 가격, 주소, 상태, 이메일, 이미지 경로, 카테고리
     # data의 키는 reg_items.html 폼의 name 값과 같아야 함
     # 반환값: 새로 만들어진 item_id
+    # img_path: 사진 경로 하나(문자열) 또는 여러 개(리스트, 최대 5장)
+    # - img_path  : 첫 번째 사진 (목록·마이페이지 썸네일용, 기존 코드 호환)
+    # - img_paths : 전체 사진 목록 (상품 상세용)
     def insert_item(self, name, data, img_path):
+        if isinstance(img_path, list):
+            img_paths = [p for p in img_path if p][:5]
+        else:
+            img_paths = [img_path] if img_path else []
+        img_path = img_paths[0] if img_paths else ""
         item_info = {
             "product_name": name,
             "seller_id": data['seller_id'],
@@ -25,6 +33,7 @@ class DBhandler:
             "status": data['status'],
             "email": data['email'],
             "img_path": img_path,
+            "img_paths": img_paths, 
             "category": data.get('category', ''),
             "description": data.get('description', ''),
             "opening_hours": data.get('opening_hours', '')

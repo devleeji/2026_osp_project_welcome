@@ -287,19 +287,22 @@ def result():
         status = request.form.get('status')
         email = request.form.get('email')
         
-        file = request.files.get('picture')
-        filename = ''
-        if file and file.filename != '':
-            ext = os.path.splitext(file.filename)[1].lower()
-            filename = f"{uuid.uuid4().hex}{ext}"
-            os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-            file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+        # 사진 여러 장 받기 (최대 5장), 파일 이름은 UUID로 바꿔서 중복 방지
+        files = request.files.getlist('picture')[:5]
+        img_paths = []
+        os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+        for file in files:
+            if file and file.filename != '':
+                ext = os.path.splitext(file.filename)[1].lower()
+                filename = f"{uuid.uuid4().hex}{ext}"
+                file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+                img_paths.append("static/images/" + filename)
         
         # 2. DB에 저장할 데이터에도 로그인한 아이디를 덮어씌움
         form_data = request.form.to_dict()
         form_data['seller_id'] = seller_id
         form_data['email'] = session.get('email', '')
-        item_id = DB.insert_item(product_name, form_data, "static/images/" + filename)
+        item_id = DB.insert_item(product_name, form_data, img_paths)
 
         # 3. 등록한 상품의 상세 페이지로 이동 (새로고침해도 중복 등록되지 않도록 redirect)
         flash("상품이 등록됐어요!")
