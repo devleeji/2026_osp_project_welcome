@@ -25,7 +25,7 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from database import DBhandler  # noqa: E402
 
-RENAME = {"떡볶": "떡볶이"}
+RENAME = {"떡볶": "떡볶이", "떡": "떡볶이", "자몽 에이드": "자몽에이드"}
 CATEGORY = {"김밥": "분식", "주먹밥": "분식"}
 IMAGE = {"떡볶이": "static/illustrations/01_tteokbokki.png"}
 SELLER = {"qwer": "테스트부스10", "opensw": "테스트부스11"}
